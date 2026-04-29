@@ -16,7 +16,14 @@ class OllamaProvider(AnthropicMessagesTransport):
             provider_name="OLLAMA",
             default_base_url=OLLAMA_DEFAULT_BASE,
         )
-        self._api_key = config.api_key or "ollama"
+        self._api_key = config.api_key
+
+    def _request_headers(self) -> dict[str, str]:
+        """Return headers for the Ollama request, adding Bearer auth only when set."""
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        return headers
 
     async def _send_stream_request(self, body: dict) -> httpx.Response:
         """Create a streaming native Anthropic messages response."""

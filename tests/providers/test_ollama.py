@@ -53,7 +53,7 @@ class MockRequest:
 @pytest.fixture
 def ollama_config():
     return ProviderConfig(
-        api_key="ollama",
+        api_key="",
         base_url="http://localhost:11434",
         rate_limit=10,
         rate_window=60,
@@ -85,7 +85,7 @@ def test_init(ollama_config):
         provider = OllamaProvider(ollama_config)
         assert provider._base_url == "http://localhost:11434"
         assert provider._provider_name == "OLLAMA"
-        assert provider._api_key == "ollama"
+        assert provider._api_key == ""
 
 
 def test_init_uses_default_base_url():
@@ -128,7 +128,7 @@ def test_init_base_url_strips_trailing_slash():
 
 
 def test_init_uses_default_api_key():
-    """Test that provider uses default API key when not configured."""
+    """Test that provider keeps an empty API key when not configured."""
     config = ProviderConfig(
         base_url="http://localhost:11434",
         api_key="",
@@ -137,7 +137,7 @@ def test_init_uses_default_api_key():
     )
     with patch("httpx.AsyncClient"):
         provider = OllamaProvider(config)
-        assert provider._api_key == "ollama"
+        assert provider._api_key == ""
 
 
 @pytest.mark.asyncio
@@ -267,3 +267,42 @@ async def test_cleanup(ollama_provider):
     await ollama_provider.cleanup()
 
     ollama_provider._client.aclose.assert_called_once()
+
+
+def test_request_headers_no_bearer_with_default_key(ollama_config):
+    """_request_headers does NOT include Authorization when api_key is empty."""
+    with patch("httpx.AsyncClient"):
+        provider = OllamaProvider(ollama_config)
+    headers = provider._request_headers()
+    assert headers == {"Content-Type": "application/json"}
+    assert "Authorization" not in headers
+
+
+def test_request_headers_includes_bearer_with_custom_key():
+    """_request_headers includes Authorization Bearer when api_key is custom."""
+    config = ProviderConfig(
+        api_key="my-custom-token",
+        base_url="http://localhost:11434",
+        rate_limit=10,
+        rate_window=60,
+    )
+    with patch("httpx.AsyncClient"):
+        provider = OllamaProvider(config)
+    headers = provider._request_headers()
+    assert headers["Content-Type"] == "application/json"
+    assert headers["Authorization"] == "Bearer my-custom-token"
+
+
+def test_request_headers_no_bearer_with_empty_key():
+    """_request_headers does NOT include Authorization when api_key is empty."""
+    config = ProviderConfig(
+        api_key="",
+        base_url="http://localhost:11434",
+        rate_limit=10,
+        rate_window=60,
+    )
+    with patch("httpx.AsyncClient"):
+        provider = OllamaProvider(config)
+    headers = provider._request_headers()
+    assert headers == {"Content-Type": "application/json"}
+    assert "Authorization" not in headers

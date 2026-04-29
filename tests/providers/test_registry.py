@@ -76,6 +76,8 @@ def test_ollama_descriptor_uses_native_anthropic_transport():
 
     assert descriptor.transport_type == "anthropic_messages"
     assert descriptor.default_base_url == "http://localhost:11434"
+    assert descriptor.credential_attr == "ollama_api_key"
+    assert descriptor.static_credential is None
     assert "native_anthropic" in descriptor.capabilities
 
 

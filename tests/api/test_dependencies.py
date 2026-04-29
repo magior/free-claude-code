@@ -37,6 +37,7 @@ def _make_mock_settings(**overrides):
     mock.deepseek_api_key = "test_deepseek_key"
     mock.lm_studio_base_url = "http://localhost:1234/v1"
     mock.ollama_base_url = "http://localhost:11434"
+    mock.ollama_api_key = ""
     mock.nim = NimSettings()
     mock.http_read_timeout = 300.0
     mock.http_write_timeout = 10.0
@@ -142,7 +143,21 @@ async def test_get_provider_ollama():
 
         assert isinstance(provider, OllamaProvider)
         assert provider._base_url == "http://localhost:11434"
-        assert provider._api_key == "ollama"
+        assert provider._api_key == ""
+
+
+@pytest.mark.asyncio
+async def test_get_provider_ollama_with_api_key():
+    """Test that provider_type=ollama forwards an explicit API key."""
+    with patch("api.dependencies.get_settings") as mock_settings:
+        mock_settings.return_value = _make_mock_settings(
+            provider_type="ollama", ollama_api_key="test-ollama-key"
+        )
+
+        provider = get_provider()
+
+        assert isinstance(provider, OllamaProvider)
+        assert provider._api_key == "test-ollama-key"
 
 
 @pytest.mark.asyncio

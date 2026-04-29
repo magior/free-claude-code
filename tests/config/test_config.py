@@ -98,6 +98,23 @@ class TestSettings:
         with pytest.raises(ValidationError, match="without /v1"):
             Settings()
 
+    def test_ollama_api_key_defaults_empty(self, monkeypatch):
+        """OLLAMA_API_KEY defaults to empty string."""
+        from config.settings import Settings
+
+        monkeypatch.delenv("OLLAMA_API_KEY", raising=False)
+        monkeypatch.setitem(Settings.model_config, "env_file", ())
+        settings = Settings()
+        assert settings.ollama_api_key == ""
+
+    def test_ollama_api_key_from_env(self, monkeypatch):
+        """OLLAMA_API_KEY env var is loaded into settings."""
+        from config.settings import Settings
+
+        monkeypatch.setenv("OLLAMA_API_KEY", "my-secret-token")
+        settings = Settings()
+        assert settings.ollama_api_key == "my-secret-token"
+
     def test_provider_rate_limit_from_env(self, monkeypatch):
         """PROVIDER_RATE_LIMIT env var is loaded into settings."""
         from config.settings import Settings

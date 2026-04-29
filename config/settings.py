@@ -133,6 +133,10 @@ class Settings(BaseSettings):
         default="http://localhost:11434",
         validation_alias="OLLAMA_BASE_URL",
     )
+    ollama_api_key: str = Field(
+        default="",
+        validation_alias="OLLAMA_API_KEY",
+    )
 
     # ==================== Model ====================
     # All Claude model requests are mapped to this single model (fallback)
