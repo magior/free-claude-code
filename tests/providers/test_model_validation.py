@@ -239,7 +239,26 @@ async def test_ollama_lists_native_tag_model_ids() -> None:
             {"llama3.1:latest", "qwen3"}
         )
 
-    mock_get.assert_awaited_once_with("http://localhost:11434/api/tags")
+    mock_get.assert_awaited_once_with(
+        "http://localhost:11434/api/tags",
+        headers={"Authorization": "Bearer ollama"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_ollama_model_listing_omits_auth_header_when_api_key_is_empty() -> None:
+    provider = OllamaProvider(
+        ProviderConfig(api_key="", base_url="http://localhost:11434")
+    )
+    with patch.object(
+        provider._client,
+        "get",
+        new_callable=AsyncMock,
+        return_value=_response(200, {"models": [{"name": "llama3.1:latest"}]}),
+    ) as mock_get:
+        assert await provider.list_model_ids() == frozenset({"llama3.1:latest"})
+
+    mock_get.assert_awaited_once_with("http://localhost:11434/api/tags", headers={})
 
 
 @pytest.mark.asyncio

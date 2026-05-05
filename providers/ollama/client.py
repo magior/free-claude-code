@@ -38,7 +38,17 @@ class OllamaProvider(AnthropicMessagesTransport):
 
     async def _send_model_list_request(self) -> httpx.Response:
         """Query Ollama's native local model-list endpoint."""
-        return await self._client.get(f"{self._base_url}/api/tags")
+        return await self._client.get(
+            f"{self._base_url}/api/tags",
+            headers=self._model_list_headers(),
+        )
+
+    def _model_list_headers(self) -> dict[str, str]:
+        """Reuse Bearer auth for Ollama model discovery when configured."""
+        headers = {}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        return headers
 
     def _extract_model_ids_from_model_list_payload(
         self, payload: object
